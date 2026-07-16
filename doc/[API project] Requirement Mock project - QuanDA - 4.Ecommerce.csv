@@ -1,0 +1,506 @@
+Xây dựng web site bán hàng,,,,
+Roles,Chức năng,"Các endpoint dự kiến, hoặc trigger",Kỹ thuật áp dụng,Bắt buộc phải làm
+Guess - Khách viếng thăm,Đăng ký tài khoản,"POST 
+/api/register
+
+Body:
+{
+  ""user"": {
+    ""email"": ""anhquan@gmail.com"",
+    ""username"": ""anhquan"",
+    ""password"": ""12345678""
+  }
+}
+
+Response
+code 201
+{
+  ""user"": {
+    ""id"": 1,
+    ""email"": ""anhquan@gmail.com"",
+    ""username"": ""anhquan""
+  },
+  ""access_token"": ""eyJhbGciOiJIUzI1NiIsInR5..."",
+  ""refresh_token"": ""eyJhbGciOiJIUzI1NiIsInR5...""
+}","Kỹ thuật áp dụng:
+- Dùng thư viện bcrypt để hash password trước khi lưu vào database, tuyệt đối không lưu clear-text password.
+- Dùng JWT sinh access token và refresh token trả về cho user để tự động đăng nhập sau khi đăng ký.
+
+Validation:
+- email: Bắt buộc, đúng định dạng, duy nhất (unique).
+- username: Bắt buộc, duy nhất (unique).
+- password: Bắt buộc, tối thiểu 8 ký tự.
+
+Error cases:
+- Code 400: Bad Request (Thiếu trường hoặc sai định dạng).
+- Code 409: Conflict (Email hoặc Username đã tồn tại trong hệ thống).",
+,Xem các sản phẩm nổi bật,"GET /api/products/featured
+(Lấy danh sách sản phẩm nổi bật)
+
+Request:
+// Không yêu cầu token
+// Có thể kèm query param: ?limit=10
+
+Response:
+code 200
+{
+  ""message"": ""success"",
+  ""data"": [
+    {
+      ""id"": 101,
+      ""name"": ""Tai nghe Bluetooth"",
+      ""slug"": ""tai-nghe-bluetooth"",
+      ""price"": 1500000,
+      ""images"": [""https://domain.com/images/products/sony-xm5-1.jpg""""]
+    },
+    {
+      ""id"": 102,
+      ""name"": ""Bàn phím cơ"",
+      ""slug"": ""ban-phim-co"",
+      ""price"": 2000000,
+      ""images"": [""https://domain.com/images/products/sony-xm5-1.jpg""""]
+    }
+  ]
+}","Kỹ thuật áp dụng:
+- Logic truy vấn: Lọc các sản phẩm trong Database có trường `is_featured = true`
+
+Validation:
+- `limit` (nếu có truyền): Phải là số nguyên > 0, có thể set mặc định là 8 hoặc 10 nếu client không truyền.
+
+Error cases:
+- Nếu chưa có sản phẩm nổi bật nào, API vẫn trả về status 200 kèm mảng rỗng `data: []` chứ không trả lỗi.",
+,"Xem danh sách và Tìm kiếm sản phẩm theo từ khóa (tên, mô tả sản phẩm, ...), giá, ...","GET /api/products
+(Lấy danh sách, tìm kiếm và lọc sản phẩm)
+
+Request:
+// Không yêu cầu token
+// Query params dự kiến: ?keyword=tai nghe&min_price=1000000&max_price=5000000&page=1&limit=10&sort_by=price_asc
+
+Response:
+code 200
+{
+  ""message"": ""success"",
+  ""data"": [
+    {
+      ""id"": 1024,
+      ""name"": ""Tai nghe Bluetooth Sony WH-1000XM5"",
+      ""slug"": ""tai-nghe-bluetooth-sony-wh-1000xm5"",
+      ""price"": 7500000,
+      ""images"": [""https://domain.com/images/products/sony-xm5-1.jpg""]
+    }
+  ],
+  ""meta"": {
+    ""current_page"": 1,
+    ""total_pages"": 5,
+    ""total_items"": 45
+  }
+}","Kỹ thuật áp dụng:
+- Truy vấn động (Dynamic Query): Build câu SQL linh hoạt thêm các điều kiện WHERE dựa vào query params (ví dụ: keyword dùng LIKE '%...', khoảng giá dùng BETWEEN...).
+- Phân trang (Pagination): Bắt buộc dùng LIMIT và OFFSET trong DB, trả về kèm object `meta` chứa thông tin phân trang để Frontend vẽ giao diện.
+
+Validation (Query Params):
+- `page`, `limit`: (Tùy chọn) Phải là số nguyên dương. Nếu client không truyền thì set giá trị mặc định (vd: page=1, limit=10).
+- `min_price`, `max_price`: (Tùy chọn) Phải >= 0, `min_price` không được lớn hơn `max_price`.
+
+Error cases:
+- Code 400: Bad Request (Truyền sai định dạng param, vd chữ cái vào trường số).
+* Lưu ý: Nếu tìm không thấy sản phẩm nào khớp điều kiện, API trả về code 200 và mảng `data: []` rỗng, chứ không trả 404.",
+,"Xem chi tiết sản phẩm (Tên, Mô tả, Ảnh, Giá, Số lượng, ...)","GET /api/products/{slug} 
+(Lấy chi tiết 1 sản phẩm theo slug hoặc id)
+
+Request:
+// Không yêu cầu token
+
+Response:
+code 200
+{
+  ""message"": ""success"",
+  ""data"": {
+    ""id"": 1024,
+    ""name"": ""Tai nghe Bluetooth Sony WH-1000XM5"",
+    ""slug"": ""tai-nghe-bluetooth-sony-wh-1000xm5"",
+    ""description"": ""Tai nghe chống ồn chủ động không dây cao cấp từ Sony..."",
+    ""price"": 7500000,
+    ""original_price"": 8500000,
+    ""stock_quantity"": 50,
+    ""images"": [
+      ""https://domain.com/images/products/sony-xm5-1.jpg"",
+      ""https://domain.com/images/products/sony-xm5-2.jpg""
+    ],
+    ""attributes"": {
+      ""warranty"": ""12 tháng""
+    },
+    ""status"": ""active""
+  }
+}","Kỹ thuật áp dụng:
+
+Validation:
+- `slug` hoặc `id` bắt buộc phải có trên URL path.
+
+Error cases:
+- Code 404: Not Found (Không tìm thấy sản phẩm có slug/id tương ứng, hoặc sản phẩm đã bị ẩn/xóa mềm).",
+User - người dùng có tài khoản,Basic,,,
+,Đăng nhập,"POST
+/api/login
+
+Request
+{
+  ""email"": ""anhquan@gmail.com"",
+  ""password"": ""12345678""
+}
+
+Response
+code 200
+{
+  ""user"": {
+    ""id"": 1,
+    ""email"": ""anhquan@gmail.com"",
+    ""username"": ""anhquan""
+  },
+  ""access_token"": ""eyJhbGciOiJIUzI1NiIsInR5..."",
+  ""refresh_token"": ""eyJhbGciOiJIUzI1NiIsInR5...""
+}","Validation:
+- email: Bắt buộc, phải đúng định dạng email.
+- password: Bắt buộc, không được để trống, min 8 kí tự
+
+Kỹ thuật áp dụng:
+- Dùng JWT để sinh access token và refresh token
+- Lưu refresh token vào database
+
+Error cases:
+- Code 400: Bad Request (Thiếu email / sai format email hoặc thiếu password)
+- Code 401: Unauthorized (Sai email hoặc mật khẩu)",
+,Đăng xuất,"POST
+/api/logout
+
+Request
+{
+}
+
+Response
+code 200
+{
+ ""message"": ""success""
+}","Thu hồi token
+- Đưa access token hiện tại vào blacklist để vô hiệu hóa token ngay lập tức.
+- Xóa refresh token tương ứng của user trong Database.",
+,,,,
+,Thêm/Sửa/Xóa sản phẩm trong giỏ hàng,"POST /api/cart
+(Thêm sản phẩm vào giỏ)
+Request: 
+{ ""product_id"": 1024, ""quantity"": 1 }
+
+PUT /api/cart/{product_id}
+(Cập nhật số lượng sản phẩm trong giỏ)
+Request: 
+{ ""quantity"": 2 }
+
+DELETE /api/cart/{product_id}
+(Xóa 1 sản phẩm khỏi giỏ hàng)
+
+DELETE /api/cart
+(Xóa toàn bộ giỏ hàng)
+
+Response
+code 200
+{
+  ""message"": ""success""
+}","Kỹ thuật áp dụng:
+- Định danh người dùng: Lấy trực tiếp `user_id` từ access_token (JWT), tuyệt đối không nhận `user_id` từ request body để tránh người dùng sửa giỏ hàng của người khác.
+- Lưu trữ: Lưu giỏ hàng vào Database
+
+Validation:
+- product_id: Bắt buộc, phải tồn tại trong bảng Products.
+- quantity: Bắt buộc, phải là số nguyên > 0.
+- Kiểm tra tồn kho (Stock): Số lượng thêm vào giỏ không được vượt quá `stock_quantity` hiện có của sản phẩm.
+
+Error cases:
+- Code 400: Bad Request (Sai định dạng, hoặc Số lượng yêu cầu vượt quá tồn kho).
+- Code 401: Unauthorized (Chưa đăng nhập / Token không hợp lệ).
+- Code 404: Not Found (Không tìm thấy product_id).",
+,Xem danh sách sản phẩm trong giỏ hàng,"GET /api/cart
+(Lấy danh sách sản phẩm trong giỏ hàng)
+
+Request
+// Header: Authorization: Bearer {access_token}
+
+Response (200 OK)
+{
+  ""items"": [
+    {
+      ""product_id"": 1024,
+      ""name"": ""Tai nghe Bluetooth Sony WH-1000XM5"",
+      ""price"": 7500000,
+      ""quantity"": 2,
+      ""item_total"": 15000000
+    }
+  ],
+  ""cart_total"": 15000000
+}","Kỹ thuật áp dụng:
+- Lấy `user_id` từ JWT token để truy vấn đúng giỏ hàng của user đang đăng nhập.
+- JOIN bảng `cart_items` với bảng `products` để lấy thông tin mới nhất của sản phẩm (tên, giá hiện tại, ảnh đại diện). 
+- Tính toán tổng tiền từng món (`item_total`) và tổng tiền toàn bộ giỏ hàng (`cart_total`) ở phía Backend để đảm bảo tính chính xác, không nên để Frontend tự tính rồi gửi lên.
+
+Validation:
+- Token bắt buộc phải có và hợp lệ.
+
+Error cases:
+- Code 401: Unauthorized (Chưa đăng nhập hoặc token đã hết hạn).
+* Lưu ý: Nếu giỏ hàng trống, API vẫn trả về status 200 và mảng `items` rỗng `[]`, không trả về lỗi 404.",
+,Đặt hàng và thanh toán sản phẩm,"POST /api/orders
+(Tạo đơn hàng từ các sản phẩm trong giỏ)
+
+Request
+// Header: Authorization: Bearer {access_token}
+{
+  ""shipping_address"": ""123 Đường A, Phường B, TP Hà Nội"",
+  ""phone_number"": ""0987654321"",
+  ""payment_method"": ""COD""
+}
+
+Response (201 Created)
+{
+  ""message"": ""Order created successfully"",
+  ""data"": {
+    ""order_id"": 5012,
+    ""total_amount"": 15000000,
+    ""status"": ""pending"",
+  }
+}","Kỹ thuật áp dụng:
+- Database Transaction (Giao dịch CSDL): Bắt buộc dùng để đảm bảo tính toàn vẹn dữ liệu. Các bước: (1) Tạo record trong bảng `orders` -> (2) Chuyển data từ `cart_items` sang `order_items` -> (3) Trừ số lượng tồn kho trong `products` -> (4) Xóa `cart_items`. Nếu 1 bước lỗi phải Rollback toàn bộ.
+- Race Condition / Concurrency (Xử lý đồng thời): Dùng Lock (Pessimistic/Optimistic locking) khi trừ tồn kho để tránh 2 người cùng mua 1 món hàng cuối cùng cùng lúc.
+
+Validation:
+- Bắt buộc phải có địa chỉ, số điện thoại và phương thức thanh toán.
+- Re-check giỏ hàng: Giỏ hàng không được trống.
+- Re-check tồn kho: Số lượng đặt mua <= số lượng tồn kho hiện tại.
+
+Error cases:
+- Code 400: Giỏ hàng trống hoặc thiếu thông tin giao hàng.
+- Code 409: Conflict (Sản phẩm vượt quá số lượng tồn kho hoặc đã hết hàng).",
+,Xem lịch sử đơn hàng,"GET /api/orders
+(Lấy danh sách đơn hàng của user)
+
+Request
+// Header: Authorization: Bearer {access_token}
+// Có thể kèm query params: ?page=1&limit=10&status=pending
+
+Response (200 OK)
+{
+  ""data"": [
+    {
+      ""order_id"": 5012,
+      ""total_amount"": 15000000,
+      ""status"": ""pending"",
+      ""created_at"": ""2023-11-01T10:00:00Z""
+    },
+    {
+      ""order_id"": 4099,
+      ""total_amount"": 350000,
+      ""status"": ""delivered"",
+      ""created_at"": ""2023-10-15T09:30:00Z""
+    }
+  ],
+  ""meta"": {
+    ""current_page"": 1,
+    ""total_pages"": 5
+  }
+}","Kỹ thuật áp dụng:
+- Lấy `user_id` từ token, truy vấn bảng `orders` theo `user_id` để đảm bảo user chỉ xem được đơn của mình.
+- Sắp xếp (Sorting): Mặc định sắp xếp đơn hàng mới nhất lên đầu (`ORDER BY created_at DESC`).
+- Phân trang (Pagination): Nên áp dụng phân trang (Limit/Offset) để tránh truy vấn quá nhiều dữ liệu cùng lúc gây chậm API.
+
+Validation:
+- Token bắt buộc phải có và hợp lệ.
+
+Error cases:
+- Code 401: Unauthorized.",
+,Xem chi tiết và trạng thái đơn hàng,"GET /api/orders/{order_id}
+(Lấy chi tiết 1 đơn hàng)
+
+Request
+// Header: Authorization: Bearer {access_token}
+
+Response (200 OK)
+{
+  ""order_id"": 5012,
+  ""status"": ""pending"",
+  ""shipping_address"": ""123 Đường A..."",
+  ""payment_method"": ""COD"",
+  ""total_amount"": 15000000,
+  ""created_at"": ""2023-11-01T10:00:00Z"",
+  ""items"": [
+    {
+      ""product_id"": 1024,
+      ""name"": ""Tai nghe Bluetooth Sony WH-1000XM5"",
+      ""price"": 7500000,
+      ""quantity"": 2,
+      ""item_total"": 15000000
+    }
+  ]
+}","Kỹ thuật áp dụng:
+- Truy vấn: JOIN bảng `orders` với bảng `order_items` (và có thể cả bảng `products` để lấy tên sản phẩm) để trả về đầy đủ chi tiết.
+- Kiểm tra quyền sở hữu (Authorization): Sau khi tìm thấy đơn hàng, phải kiểm tra xem `user_id` của đơn hàng đó có khớp với `user_id` trong Token không. Nếu không, phải chặn lại ngay.
+
+Validation:
+- `order_id` phải là số / đúng định dạng.
+
+Error cases:
+- Code 401: Unauthorized.
+- Code 403: Forbidden (Cố tình xem trộm chi tiết đơn hàng của người khác).
+- Code 404: Not Found (Không tìm thấy mã đơn hàng).",
+,Hủy khi đơn hàng chưa được admin xác nhận,"PUT /api/orders/{order_id}/cancel
+(Hủy đơn hàng)
+
+Request
+// Header: Authorization: Bearer {access_token}
+{
+  ""cancel_reason"": ""Thay đổi ý định"" // (Tùy chọn)
+}
+
+Response (200 OK)
+{
+  ""message"": ""Order cancelled successfully"",
+  ""data"": {
+    ""order_id"": 5012,
+    ""status"": ""cancelled"",
+    ""updated_at"": ""2023-11-01T10:30:00Z""
+  }
+}","Kỹ thuật áp dụng:
+- Kiểm tra trạng thái (Status Check): Đây là logic quan trọng nhất. Phải truy vấn đơn hàng lên, nếu trạng thái đang là `pending` (chưa xác nhận) thì mới cho phép cập nhật thành `cancelled`. Nếu đã là `processing`, `shipped`... thì từ chối.
+- Database Transaction (Hoàn lại tồn kho): Khi hủy đơn hàng thành công, bắt buộc phải dùng transaction để cộng trả lại số lượng (`stock_quantity`) cho các sản phẩm tương ứng trong bảng `products`.
+- Authorization: Kiểm tra `user_id` của đơn hàng phải khớp với `user_id` trong Token (không cho phép hủy hộ).
+
+Validation:
+- `order_id` phải là số / đúng định dạng.
+
+Error cases:
+- Code 400: Bad Request (Đơn hàng đã được xác nhận hoặc đang giao, không thể hủy).
+- Code 403: Forbidden (Cố tình hủy đơn hàng của người khác).
+- Code 404: Not Found (Không tìm thấy mã đơn hàng).",
+,,,,
+,Advance,,,
+,,,,
+,,,,
+,,,,
+Admin - quản trị web site,Basic,,,
+,,,,
+,,,,
+,Quản lý sản phẩm (CRUD),"GET /api/admin/products
+(Lấy danh sách sản phẩm - có phân trang, filter)
+
+GET /api/admin/products/{id}
+(Lấy chi tiết 1 sản phẩm)
+
+POST /api/admin/products
+(Thêm mới sản phẩm)
+
+PUT /api/admin/products/{id}
+(Cập nhật thông tin sản phẩm)
+
+DELETE /api/admin/products/{id}
+(Xóa sản phẩm)
+
+object product
+{
+  ""id"": 1024,
+  ""name"": ""Tai nghe Bluetooth Sony WH-1000XM5"",
+  ""slug"": ""tai-nghe-bluetooth-sony-wh-1000xm5"",
+  ""description"": ""Tai nghe chống ồn chủ động không dây cao cấp từ Sony..."",
+  ""price"": 7500000,
+  ""original_price"": 8500000,
+  ""stock_quantity"": 50,
+  ""images"": [
+    ""https://domain.com/images/products/sony-xm5-1.jpg"",
+    ""https://domain.com/images/products/sony-xm5-2.jpg""
+  ],
+  ""attributes"": {
+    ""warranty"": ""12 tháng""
+  },
+  ""status"": ""active"",
+  ""created_at"": ""2023-10-25T08:30:00Z"",
+  ""updated_at"": ""2023-10-26T14:15:00Z"",
+  ""deleted_at"": null
+}","Kỹ thuật áp dụng:
+- Authorization: Kiểm tra phân quyền JWT token bắt buộc phải có role 'Admin'.
+- Upload file: ảnh sản phẩm lưu tại server
+- Soft Delete (Xóa mềm): Khi gọi API DELETE, không xóa hẳn data trong DB mà chỉ cập nhật trường `deleted_at` để tránh lỗi dữ liệu của các đơn hàng cũ.
+
+Validation:
+- Dữ liệu bắt buộc: tên sản phẩm, giá (phải > 0), số lượng
+- Giới hạn file: Validate định dạng ảnh (jpg, png) và dung lượng file tải lên (vd: max 5MB).
+
+Error cases:
+- 401/403: Token hết hạn hoặc User không có quyền Admin.
+- 404: Không tìm thấy sản phẩm (id không tồn tại).
+- 400: Dữ liệu đầu vào (body request) không hợp lệ hoặc sai định dạng file ảnh.",
+,"Quản lý đơn hàng (xem danh sách, xem chi tiết, cập nhật trạng thái đơn hàng(khi đơn hàng bị từ chối cần có lý do), ...)","GET /api/admin/orders
+(Lấy danh sách tất cả đơn hàng - hỗ trợ phân trang, lọc theo trạng thái, ngày đặt)
+
+GET /api/admin/orders/{id}
+(Lấy chi tiết 1 đơn hàng của hệ thống)
+
+PATCH /api/admin/orders/{id}/status
+(Cập nhật trạng thái đơn hàng)
+
+[Request mẫu cho cập nhật trạng thái]
+{
+  ""status"": ""rejected"",
+  ""reject_reason"": ""Sản phẩm tạm thời hết hàng"" // Bắt buộc nếu status là rejected
+}","Kỹ thuật áp dụng:
+- Authorization (Phân quyền): Kiểm tra JWT token hợp lệ và bắt buộc user phải có Role là 'Admin'.
+- Database Transaction (Hoàn tồn kho): Nếu admin từ chối (reject) đơn hàng, bắt buộc phải cộng trả lại số lượng (stock_quantity) cho các sản phẩm trong đơn đó.
+- Background Job: Khi cập nhật trạng thái (đặc biệt là xác nhận hoặc từ chối), trigger một event để đẩy vào Message Queue xử lý việc gửi Email thông báo cho khách hàng (liên kết với tính năng ở dòng 33).
+
+Validation:
+- `status`: Bắt buộc, phải nằm trong danh sách cho phép (Enum: processing, shipped, delivered, rejected...).
+- `reject_reason`: Bắt buộc nếu `status` được cập nhật thành 'rejected'.
+
+Error cases:
+- Code 400: Bad Request (Chuyển đổi trạng thái không hợp lệ, ví dụ: đơn đã 'delivered' thì không thể đổi lại thành 'pending' hoặc 'rejected', hoặc thiếu lý do từ chối).
+- Code 401/403: Token không hợp lệ hoặc Không có quyền Admin.
+- Code 404: Không tìm thấy ID đơn hàng.",
+,Advance,,,
+,,,,
+,,,,
+System,Basic,,,
+,,,,
+,,,,
+,Gửi mail cho user khi admin xác nhận/từ chối đơn hàng,"Trigger (Sự kiện kích hoạt - Không có endpoint trực tiếp):
+- Hệ thống tự động trigger (lắng nghe sự kiện) ngay sau khi Admin gọi thành công API cập nhật trạng thái đơn hàng: 
+PATCH /api/admin/orders/{id}/status
+
+- Các trạng thái kích hoạt gửi mail: 'processing' (Đã xác nhận) hoặc 'rejected' (Từ chối).","Kỹ thuật áp dụng:
+- Bất đồng bộ (Asynchronous / Background Job): Đẩy tác vụ gửi email vào Message Queue.
+- Email Template: Dùng các Template Engine để tạo giao diện email HTML chuyên nghiệp, tự động chèn thông tin đơn hàng và ""Lý do từ chối"" (reject_reason) nếu đơn bị hủy.
+
+- Đảm bảo tính toàn vẹn: Chỉ đẩy task gửi mail vào Queue SAU KHI Database Transaction cập nhật trạng thái đơn hàng đã được commit thành công.",
+,Gửi mail cho user khi đặt hàng thành công,"Trigger (Sự kiện kích hoạt - Không có endpoint trực tiếp):
+- Hệ thống tự động trigger (lắng nghe sự kiện) ngay sau khi User gọi thành công API tạo đơn hàng:
+POST /api/orders
+
+- Trạng thái đơn hàng lúc này mặc định là 'pending' (Chờ xác nhận).","Kỹ thuật áp dụng:
+- Message Queue / Background Job: Tương tự như quy trình của Admin, đẩy tác vụ gửi email vào Queue ngay sau khi Transaction tạo đơn hàng thành công.
+- Email Template: Sử dụng HTML template để render ra nội dung email chuyên nghiệp, bao gồm: 
+  + Lời cảm ơn.
+  + Mã đơn hàng (Order ID).
+  + Chi tiết các sản phẩm đã đặt (Tên, Số lượng, Đơn giá).
+  + Tổng tiền thanh toán.
+  + Thông tin người nhận và địa chỉ giao hàng.
+",
+,Advance,,,
+,"vào 00h30 mỗi ngày, tự động gửi mail thống kê doanh thu ngày hôm trước cho admin","Trigger (Hệ thống tự động kích hoạt):
+- Cron Job chạy vào lúc 00:30 sáng mỗi ngày. 
+- Cron expression dự kiến: `30 0 * * *`
+
+Logic xử lý:
+1. Lấy mốc thời gian của ""ngày hôm trước"" (từ 00:00:00 đến 23:59:59).
+2. Query tổng doanh thu và tổng số đơn hàng thành công (status = 'delivered') trong khoảng thời gian trên.
+3. Tổng hợp dữ liệu thành báo cáo và trigger tiến trình gửi email đến danh sách địa chỉ email của Admin.","Kỹ thuật áp dụng:
+- Task Scheduling (Lập lịch tác vụ): Sử dụng các thư viện như `node-cron` (NodeJS) để hẹn giờ chạy code tự động.
+- Database Query: Viết câu lệnh SQL dùng hàm `SUM(total_amount)` và `COUNT(id)` với điều kiện `status = 'delivered'` VÀ `updated_at` (hoặc created_at) nằm trong khoảng ngày hôm trước. 
+- Background Job & Message Queue: Sau khi có data, đẩy công việc gửi email vào hàng đợi (Queue)
+- Email Template: Dùng HTML Template để thiết kế bảng báo cáo doanh thu đẹp mắt (Gồm: Tổng doanh thu, số đơn thành công, số đơn bị hủy...).
+
+Xử lý lỗi (Error Handling):
+- Thêm log ghi nhận kết quả chạy Job hàng ngày (Success/Fail) để dễ dàng tracking.",
