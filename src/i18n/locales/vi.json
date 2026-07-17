@@ -1,0 +1,30 @@
+{
+  "welcome": "Chào mừng đến NestJS",
+  "hello": "Xin chào {{name}}",
+  "goodbye": "Tạm biệt",
+  "common": {
+    "success": "Thành công",
+    "error": "Lỗi",
+    "loading": "Đang tải..."
+  },
+  "auth": {
+    "login": "Đăng nhập người dùng",
+    "loginSuccess": "Đăng nhập thành công",
+    "logoutSuccess": "Đăng xuất thành công. Token hiện tại đã bị vô hiệu hóa.",
+    "loginFailed": "Đăng nhập thất bại",
+    "invalidEmailOrPassword": "Email hoặc mật khẩu không hợp lệ",
+    "emailRequired": "Email là bắt buộc",
+    "passwordRequired": "Mật khẩu là bắt buộc",
+    "emailAndPasswordRequired": "Email và mật khẩu là bắt buộc",
+    "invalidEmail": "Email phải là một địa chỉ email hợp lệ",
+    "passwordTooShort": "Mật khẩu phải có ít nhất 8 ký tự",
+    "invalidCredentials": "Thông tin đăng nhập không hợp lệ",
+    "userNotFound": "Người dùng không tồn tại",
+    "unauthorized": "Không được phép",
+    "emailAlreadyExists": "Email đã tồn tại",
+    "registrationFailed": "Đăng ký thất bại",
+    "fetchUserFailed": "Lấy thông tin người dùng thất bại",
+    "updateUserFailed": "Cập nhật người dùng thất bại",
+    "usernameWithoutSpaces": "Tên người dùng không được chứa khoảng trắng"
+  }
+}

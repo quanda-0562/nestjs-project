@@ -1,0 +1,30 @@
+{
+  "welcome": "Welcome to NestJS",
+  "hello": "Hello {{name}}",
+  "goodbye": "Goodbye",
+  "common": {
+    "success": "Success",
+    "error": "Error",
+    "loading": "Loading..."
+  },
+  "auth": {
+    "login": "User login",
+    "loginSuccess": "Login successful",
+    "logoutSuccess": "Logout successful. The current token has been invalidated.",
+    "loginFailed": "Login failed",
+    "invalidEmailOrPassword": "Invalid email or password",
+    "emailRequired": "Email is required",
+    "passwordRequired": "Password is required",
+    "emailAndPasswordRequired": "Email and password are required",
+    "invalidEmail": "Email must be a valid email address",
+    "passwordTooShort": "Password must be at least 8 characters",
+    "invalidCredentials": "Invalid credentials",
+    "userNotFound": "User not found",
+    "unauthorized": "Unauthorized",
+    "emailAlreadyExists": "Email already exists",
+    "registrationFailed": "Registration failed",
+    "fetchUserFailed": "Failed to fetch user",
+    "updateUserFailed": "Failed to update user",
+    "usernameWithoutSpaces": "Username cannot contain spaces or whitespace"
+  }
+}
