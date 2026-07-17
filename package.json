@@ -18,16 +18,27 @@
     "test:cov": "jest --config ./test/unit/jest-unit.json --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --config ./test/unit/jest-unit.json --runInBand",
     "test:integration": "jest --config ./test/integration/jest-integration.json",
-    "test:e2e": "jest --config ./test/e2e/jest-e2e.json --passWithNoTests"
+    "test:e2e": "jest --config ./test/e2e/jest-e2e.json --passWithNoTests",
+    "db:seed": "ts-node -r tsconfig-paths/register ./scripts/seed-db.ts",
+    "db:reset": "ts-node -r tsconfig-paths/register ./scripts/reset-db.ts",
+    "migration:generate": "npm run build && typeorm migration:generate src/database/migrations/$npm_config_name -d dist/database/data-source.js",
+    "migration:run": "npm run build && typeorm migration:run -d dist/database/data-source.js",
+    "migration:revert": "npm run build && typeorm migration:revert -d dist/database/data-source.js",
+    "migration:show": "npm run build && typeorm migration:show -d dist/database/data-source.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
+    "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/swagger": "^11.4.5",
+    "@nestjs/typeorm": "^11.0.3",
+    "dotenv": "^17.4.2",
+    "pg": "^8.22.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "swagger-ui-express": "^5.0.1"
+    "swagger-ui-express": "^5.0.1",
+    "typeorm": "^0.3.24"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
