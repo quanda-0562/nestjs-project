@@ -6,10 +6,10 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
-import { InjectRepository } from '@nestjs/typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { compare, hash } from 'bcryptjs';
-import { QueryFailedError, Repository } from 'typeorm';
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
 import { t } from '../common/utils/i18n.utils';
 import {
   AccessTokenBlacklistEntity,
@@ -37,6 +37,8 @@ export class AuthService {
     private readonly refreshTokenRepository: Repository<UserRefreshTokenEntity>,
     @InjectRepository(AccessTokenBlacklistEntity)
     private readonly accessTokenBlacklistRepository: Repository<AccessTokenBlacklistEntity>,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
     private readonly jwtService: JwtService,
     configService: ConfigService,
   ) {
@@ -136,17 +138,22 @@ export class AuthService {
       throw new UnauthorizedException(t('auth.unauthorized'));
     }
 
-    await this.accessTokenBlacklistRepository.save(
-      this.accessTokenBlacklistRepository.create({
+    await this.dataSource.transaction(async (manager) => {
+      const blacklistRepository = manager.getRepository(AccessTokenBlacklistEntity);
+      const refreshTokenRepository = manager.getRepository(UserRefreshTokenEntity);
+
+      await blacklistRepository.save(
+        blacklistRepository.create({
+          userId: payload.sub,
+          jti: payload.jti,
+          expiresAt: payload.exp
+            ? new Date(payload.exp * 1000)
+            : resolveExpirationDate(this.accessTokenExpiresIn),
+        }),
+      );
+      await refreshTokenRepository.delete({
         userId: payload.sub,
-        jti: payload.jti,
-        expiresAt: payload.exp
-          ? new Date(payload.exp * 1000)
-          : resolveExpirationDate(this.accessTokenExpiresIn),
-      }),
-    );
-    await this.refreshTokenRepository.delete({
-      userId: payload.sub,
+      });
     });
 
     return {

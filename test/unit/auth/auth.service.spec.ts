@@ -2,9 +2,9 @@ import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
-import { getRepositoryToken } from '@nestjs/typeorm';
+import { getDataSourceToken, getRepositoryToken } from '@nestjs/typeorm';
 import { compare, hash } from 'bcryptjs';
-import { DeepPartial } from 'typeorm';
+import { DataSource, DeepPartial } from 'typeorm';
 import { AuthService } from '../../../src/auth/auth.service';
 import { LoginRequestDto } from '../../../src/auth/dto/login.dto';
 import { RegisterRequestDto } from '../../../src/auth/dto/register.dto';
@@ -39,11 +39,18 @@ type AccessTokenBlacklistRepositoryMock = {
   >;
 };
 
+type DataSourceMock = {
+  transaction: jest.Mock<Promise<void>, [(manager: {
+    getRepository: (entity: unknown) => unknown;
+  }) => Promise<void>]>;
+};
+
 describe('AuthService', () => {
   let authService: AuthService;
   let userRepository: UserRepositoryMock;
   let refreshTokenRepository: RefreshTokenRepositoryMock;
   let accessTokenBlacklistRepository: AccessTokenBlacklistRepositoryMock;
+  let dataSource: DataSourceMock;
 
   beforeEach(async () => {
     userRepository = {
@@ -62,6 +69,24 @@ describe('AuthService', () => {
       findOne: jest.fn(),
       create: jest.fn((value) => value as AccessTokenBlacklistEntity),
       save: jest.fn(),
+    };
+
+    dataSource = {
+      transaction: jest.fn(async (callback) => {
+        await callback({
+          getRepository: (entity) => {
+            if (entity === AccessTokenBlacklistEntity) {
+              return accessTokenBlacklistRepository;
+            }
+
+            if (entity === UserRefreshTokenEntity) {
+              return refreshTokenRepository;
+            }
+
+            throw new Error(`Unexpected repository request: ${String(entity)}`);
+          },
+        });
+      }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -94,6 +119,10 @@ describe('AuthService', () => {
         {
           provide: getRepositoryToken(AccessTokenBlacklistEntity),
           useValue: accessTokenBlacklistRepository,
+        },
+        {
+          provide: getDataSourceToken(),
+          useValue: dataSource as unknown as DataSource,
         },
       ],
     }).compile();
@@ -285,6 +314,7 @@ describe('AuthService', () => {
         expiresAt: expect.any(Date),
       }),
     );
+    expect(dataSource.transaction).toHaveBeenCalledTimes(1);
     expect(refreshTokenRepository.delete).toHaveBeenCalledWith({
       userId: 1,
     });
