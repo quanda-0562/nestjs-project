@@ -12,7 +12,7 @@ const env = validateEnv(process.env);
 
 const dataSource = new DataSource({
   ...createDatabaseOptions(env, {
-    migrations: ['dist/database/migrations/*.js'],
+    migrations: ['dist/src/database/migrations/*.js'],
   }),
   migrationsTableName: 'typeorm_migrations',
 });

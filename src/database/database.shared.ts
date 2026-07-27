@@ -61,7 +61,7 @@ export const createDatabaseOptions = (
     migrationsRun: env.DATABASE_RUN_MIGRATIONS === 'true',
     migrations:
       options?.migrations ??
-      (nodeEnv !== 'test' ? ['dist/database/migrations/*.js'] : []),
+      (nodeEnv !== 'test' ? ['dist/src/database/migrations/*.js'] : []),
     logging: env.DATABASE_LOGGING === 'true' ? ['query', 'error'] : false,
   };
 };

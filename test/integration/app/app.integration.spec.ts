@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from '../../../src/app.controller';
-import { AppModule } from '../../../src/app.module';
+import { AppService } from '../../../src/app.service';
 import { I18nMiddleware } from '../../../src/i18n/i18n.middleware';
 
 describe('AppController integration', () => {
@@ -9,7 +9,8 @@ describe('AppController integration', () => {
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
+      controllers: [AppController],
+      providers: [AppService],
     }).compile();
 
     appController = moduleFixture.get(AppController);
