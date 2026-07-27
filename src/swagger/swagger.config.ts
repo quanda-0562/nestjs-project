@@ -8,11 +8,21 @@ export const setupSwagger = (app: INestApplication): void => {
     .setDescription('API documentation for the NestJS project.')
     .setVersion('1.0.0')
     .addTag('App', 'Application endpoints')
+    .addTag('Auth', 'Authentication endpoints')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Paste only the raw access token here. Swagger UI will send it as Authorization: Bearer <access_token>.',
+      },
+      'access-token',
+    )
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
 
-  SwaggerModule.setup('api', app, document, {
+  SwaggerModule.setup('docs', app, document, {
     swaggerOptions: {
       persistAuthorization: true,
     },
