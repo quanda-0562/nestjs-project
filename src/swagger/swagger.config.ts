@@ -9,6 +9,7 @@ export const setupSwagger = (app: INestApplication): void => {
     .setVersion('1.0.0')
     .addTag('App', 'Application endpoints')
     .addTag('Auth', 'Authentication endpoints')
+    .addTag('Admin Products', 'Admin product management endpoints')
     .addBearerAuth(
       {
         type: 'http',

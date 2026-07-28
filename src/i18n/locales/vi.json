@@ -23,11 +23,18 @@
     "invalidCredentials": "Thông tin đăng nhập không hợp lệ",
     "userNotFound": "Người dùng không tồn tại",
     "unauthorized": "Không được phép",
+    "forbidden": "Bạn không có quyền truy cập",
     "emailAlreadyExists": "Email đã tồn tại",
     "usernameAlreadyExists": "Tên người dùng đã tồn tại",
     "registrationFailed": "Đăng ký thất bại",
     "fetchUserFailed": "Lấy thông tin người dùng thất bại",
     "updateUserFailed": "Cập nhật người dùng thất bại",
     "usernameWithoutSpaces": "Tên người dùng không được chứa khoảng trắng"
+  },
+  "product": {
+    "notFound": "Không tìm thấy sản phẩm",
+    "invalidSlug": "Slug sản phẩm không hợp lệ",
+    "originalPriceInvalid": "Giá gốc phải lớn hơn hoặc bằng giá bán",
+    "invalidImageFile": "Chỉ chấp nhận ảnh JPG hoặc PNG, dung lượng tối đa 5MB"
   }
 }

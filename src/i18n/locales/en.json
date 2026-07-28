@@ -23,11 +23,18 @@
     "invalidCredentials": "Invalid credentials",
     "userNotFound": "User not found",
     "unauthorized": "Unauthorized",
+    "forbidden": "Forbidden",
     "emailAlreadyExists": "Email already exists",
     "usernameAlreadyExists": "Username already exists",
     "registrationFailed": "Registration failed",
     "fetchUserFailed": "Failed to fetch user",
     "updateUserFailed": "Failed to update user",
     "usernameWithoutSpaces": "Username cannot contain spaces or whitespace"
+  },
+  "product": {
+    "notFound": "Product not found",
+    "invalidSlug": "Product slug is invalid",
+    "originalPriceInvalid": "Original price must be greater than or equal to price",
+    "invalidImageFile": "Only JPG and PNG images up to 5MB are allowed"
   }
 }
