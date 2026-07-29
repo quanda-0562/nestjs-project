@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { hash } from 'bcryptjs';
 import dataSource from '../src/database/data-source';
 import {
   AccessTokenBlacklistEntity,
@@ -72,12 +73,13 @@ const seed = async (): Promise<void> => {
     const orderStatusHistoryRepository = dataSource.getRepository(OrderStatusHistoryEntity);
     const emailJobRepository = dataSource.getRepository(EmailJobEntity);
     const scheduledJobLogRepository = dataSource.getRepository(ScheduledJobLogEntity);
+    const adminPasswordHash = await hash('12345678', 10);
 
     const users = await userRepository.save([
       userRepository.create({
         username: 'admin',
-        email: 'admin@example.com',
-        passwordHash: 'hashed-password-admin',
+        email: 'admin@gmail.com',
+        passwordHash: adminPasswordHash,
         role: UserRole.ADMIN,
       }),
       userRepository.create({
