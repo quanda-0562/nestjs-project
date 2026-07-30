@@ -18,6 +18,11 @@ import {
   CreateAdminProductDto,
   UpdateAdminProductDto,
 } from './dto/admin-product.dto';
+import {
+  FeaturedProductsQueryDto,
+  ProductListSortBy,
+  PublicProductsQueryDto,
+} from './dto/public-product.dto';
 import { deleteProductImageFiles } from './product-upload.utils';
 
 type ProductItemResponse = {
@@ -46,6 +51,27 @@ type ProductListResponse = {
     limit: number;
     total_items: number;
     total_pages: number;
+  };
+};
+
+type ProductCardResponse = {
+  id: number;
+  name: string;
+  slug: string;
+  price: number;
+  images: string[];
+};
+
+type PublicSuccessResponse<T> = {
+  message: 'success';
+  data: T;
+};
+
+type PublicProductsListResponse = PublicSuccessResponse<ProductCardResponse[]> & {
+  meta: {
+    current_page: number;
+    total_pages: number;
+    total_items: number;
   };
 };
 
@@ -128,6 +154,143 @@ export class ProductsService {
     }
 
     return this.mapProduct(product, mapImageUrl);
+  }
+
+  async getFeaturedProducts(
+    query: FeaturedProductsQueryDto,
+    mapImageUrl?: ProductResponseMapper,
+  ): Promise<PublicSuccessResponse<ProductCardResponse[]>> {
+    const limit = query.limit ?? 8;
+
+    const products = await this.productRepository
+      .createQueryBuilder('product')
+      .leftJoinAndSelect('product.images', 'image')
+      .where('product.deletedAt IS NULL')
+      .andWhere('product.status = :status', {
+        status: ProductStatus.ACTIVE,
+      })
+      .andWhere('product.isFeatured = :isFeatured', {
+        isFeatured: true,
+      })
+      .orderBy('product.createdAt', 'DESC')
+      .addOrderBy('image.sortOrder', 'ASC')
+      .take(limit)
+      .getMany();
+
+    return {
+      message: 'success',
+      data: products.map((product) => this.mapProductCard(product, mapImageUrl)),
+    };
+  }
+
+  async getPublicProducts(
+    query: PublicProductsQueryDto,
+    mapImageUrl?: ProductResponseMapper,
+  ): Promise<PublicProductsListResponse> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 10;
+
+    if (
+      query.min_price !== undefined &&
+      query.max_price !== undefined &&
+      query.min_price > query.max_price
+    ) {
+      throw new BadRequestException(t('product.invalidPriceRange'));
+    }
+
+    const qb = this.productRepository
+      .createQueryBuilder('product')
+      .leftJoinAndSelect('product.images', 'image')
+      .where('product.deletedAt IS NULL')
+      .andWhere('product.status = :status', {
+        status: ProductStatus.ACTIVE,
+      })
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    if (query.keyword) {
+      qb.andWhere(
+        "(LOWER(product.name) LIKE :keyword OR LOWER(COALESCE(product.description, '')) LIKE :keyword OR LOWER(product.slug) LIKE :keyword)",
+        {
+          keyword: `%${query.keyword.toLowerCase()}%`,
+        },
+      );
+    }
+
+    if (query.min_price !== undefined) {
+      qb.andWhere('product.price >= :minPrice', {
+        minPrice: query.min_price,
+      });
+    }
+
+    if (query.max_price !== undefined) {
+      qb.andWhere('product.price <= :maxPrice', {
+        maxPrice: query.max_price,
+      });
+    }
+
+    switch (query.sort_by) {
+      case ProductListSortBy.PRICE_ASC:
+        qb.orderBy('product.price', 'ASC');
+        break;
+      case ProductListSortBy.PRICE_DESC:
+        qb.orderBy('product.price', 'DESC');
+        break;
+      case ProductListSortBy.NEWEST:
+      default:
+        qb.orderBy('product.createdAt', 'DESC');
+        break;
+    }
+
+    qb.addOrderBy('image.sortOrder', 'ASC');
+
+    const [products, totalItems] = await qb.getManyAndCount();
+
+    return {
+      message: 'success',
+      data: products.map((product) => this.mapProductCard(product, mapImageUrl)),
+      meta: {
+        current_page: page,
+        total_pages: Math.max(1, Math.ceil(totalItems / limit)),
+        total_items: totalItems,
+      },
+    };
+  }
+
+  async getPublicProductByIdentifier(
+    identifier: string,
+    mapImageUrl?: ProductResponseMapper,
+  ): Promise<PublicSuccessResponse<ProductItemResponse>> {
+    const qb = this.productRepository
+      .createQueryBuilder('product')
+      .leftJoinAndSelect('product.images', 'image')
+      .where('product.deletedAt IS NULL')
+      .andWhere('product.status = :status', {
+        status: ProductStatus.ACTIVE,
+      });
+
+    if (/^\d+$/.test(identifier)) {
+      qb.andWhere('product.id = :id', {
+        id: Number(identifier),
+      });
+    } else {
+      qb.andWhere('product.slug = :slug', {
+        slug: identifier,
+      });
+    }
+
+    qb.orderBy('image.sortOrder', 'ASC');
+
+    const product = await qb.getOne();
+
+    if (!product) {
+      throw new NotFoundException(t('product.notFound'));
+    }
+
+    return {
+      message: 'success',
+      data: this.mapProduct(product, mapImageUrl),
+    };
   }
 
   async createAdminProduct(
@@ -418,6 +581,25 @@ export class ProductsService {
       created_at: product.createdAt.toISOString(),
       updated_at: product.updatedAt.toISOString(),
       deleted_at: product.deletedAt?.toISOString() ?? null,
+    };
+  }
+
+  private mapProductCard(
+    product: ProductEntity,
+    mapImageUrl?: ProductResponseMapper,
+  ): ProductCardResponse {
+    const sortedImages = [...(product.images ?? [])].sort(
+      (left, right) => left.sortOrder - right.sortOrder,
+    );
+
+    return {
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      price: Number(product.price),
+      images: sortedImages.map((image) =>
+        mapImageUrl ? mapImageUrl(image.imageUrl) : image.imageUrl,
+      ),
     };
   }
 }

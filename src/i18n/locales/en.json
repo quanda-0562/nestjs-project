@@ -5,7 +5,20 @@
   "common": {
     "success": "Success",
     "error": "Error",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "internalServerError": "Internal server error"
+  },
+  "validation": {
+    "required": "{{field}} is required",
+    "notAllowed": "{{field}} should not exist",
+    "invalidNumber": "{{field}} must be a valid number",
+    "invalidInteger": "{{field}} must be an integer number",
+    "invalidString": "{{field}} must be a string",
+    "invalidBoolean": "{{field}} must be a boolean value",
+    "invalidObject": "{{field}} must be an object",
+    "invalidEnum": "{{field}} must be one of the following values: {{values}}",
+    "min": "{{field}} must not be less than {{min}}",
+    "invalidJsonObject": "Invalid JSON object format"
   },
   "auth": {
     "login": "User login",
@@ -35,6 +48,7 @@
     "notFound": "Product not found",
     "invalidSlug": "Product slug is invalid",
     "originalPriceInvalid": "Original price must be greater than or equal to price",
-    "invalidImageFile": "Only JPG and PNG images up to 5MB are allowed"
+    "invalidImageFile": "Only JPG and PNG images up to 5MB are allowed",
+    "invalidPriceRange": "min_price cannot be greater than max_price"
   }
 }
