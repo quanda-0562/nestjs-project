@@ -5,7 +5,20 @@
   "common": {
     "success": "Thành công",
     "error": "Lỗi",
-    "loading": "Đang tải..."
+    "loading": "Đang tải...",
+    "internalServerError": "Lỗi máy chủ nội bộ"
+  },
+  "validation": {
+    "required": "{{field}} là bắt buộc",
+    "notAllowed": "{{field}} không được phép xuất hiện",
+    "invalidNumber": "{{field}} phải là một số hợp lệ",
+    "invalidInteger": "{{field}} phải là số nguyên",
+    "invalidString": "{{field}} phải là chuỗi",
+    "invalidBoolean": "{{field}} phải là giá trị boolean",
+    "invalidObject": "{{field}} phải là object",
+    "invalidEnum": "{{field}} phải là một trong các giá trị sau: {{values}}",
+    "min": "{{field}} không được nhỏ hơn {{min}}",
+    "invalidJsonObject": "Định dạng JSON object không hợp lệ"
   },
   "auth": {
     "login": "Đăng nhập người dùng",
@@ -35,6 +48,7 @@
     "notFound": "Không tìm thấy sản phẩm",
     "invalidSlug": "Slug sản phẩm không hợp lệ",
     "originalPriceInvalid": "Giá gốc phải lớn hơn hoặc bằng giá bán",
-    "invalidImageFile": "Chỉ chấp nhận ảnh JPG hoặc PNG, dung lượng tối đa 5MB"
+    "invalidImageFile": "Chỉ chấp nhận ảnh JPG hoặc PNG, dung lượng tối đa 5MB",
+    "invalidPriceRange": "min_price không được lớn hơn max_price"
   }
 }

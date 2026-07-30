@@ -198,6 +198,38 @@ describe('Admin products (e2e)', () => {
     );
   });
 
+  it('returns an i18n error message when attributes JSON is invalid', async () => {
+    const adminToken = await loginAsAdmin(app);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/admin/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .field('name', 'Chuột Logitech MX Master 3S')
+      .field('price', '2590000')
+      .field('stock_quantity', '10')
+      .field('attributes', '{"broken": }')
+      .expect(400);
+
+    expect(response.body.message).toBe('Invalid JSON object format');
+  });
+
+  it('returns Vietnamese validation messages when multipart payload is invalid', async () => {
+    const adminToken = await loginAsAdmin(app);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/admin/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .set('language', 'vi')
+      .field('name', 'Chuột Logitech MX Master 3S')
+      .field('price', '2590000')
+      .field('stock_quantity', '-1')
+      .expect(400);
+
+    expect(response.body.message).toEqual(
+      expect.arrayContaining(['stock_quantity không được nhỏ hơn 0']),
+    );
+  });
+
   it('soft deletes an existing product for an admin user', async () => {
     const adminToken = await loginAsAdmin(app);
     const productRepository = appDataSource.getRepository(ProductEntity);

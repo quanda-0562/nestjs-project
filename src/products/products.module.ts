@@ -8,6 +8,7 @@ import {
   ProductImageEntity,
 } from '../database/entities';
 import { AdminAuthGuard } from '../auth/guards/admin-auth.guard';
+import { PublicProductsController } from './public-products.controller';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
 
@@ -21,7 +22,7 @@ import { ProductsService } from './products.service';
       AccessTokenBlacklistEntity,
     ]),
   ],
-  controllers: [ProductsController],
+  controllers: [ProductsController, PublicProductsController],
   providers: [ProductsService, AdminAuthGuard],
 })
 export class ProductsModule {}
