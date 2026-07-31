@@ -50,5 +50,9 @@
     "originalPriceInvalid": "Original price must be greater than or equal to price",
     "invalidImageFile": "Only JPG and PNG images up to 5MB are allowed",
     "invalidPriceRange": "min_price cannot be greater than max_price"
+  },
+  "cart": {
+    "quantityExceedsStock": "Requested quantity exceeds available stock",
+    "itemNotFound": "Cart item not found"
   }
 }

@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { CartModule } from './cart/cart.module';
 import { AppExceptionFilter } from './common/filters/app-exception.filter';
 import { getEnvFilePaths, validateEnv } from './config/env.config';
 import { getTypeOrmConfig } from './database/database.config';
@@ -23,6 +24,7 @@ import { ProductsModule } from './products/products.module';
       useFactory: getTypeOrmConfig,
     }),
     AuthModule,
+    CartModule,
     ProductsModule,
   ],
   controllers: [AppController],
