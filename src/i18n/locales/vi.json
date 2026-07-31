@@ -50,5 +50,9 @@
     "originalPriceInvalid": "Giá gốc phải lớn hơn hoặc bằng giá bán",
     "invalidImageFile": "Chỉ chấp nhận ảnh JPG hoặc PNG, dung lượng tối đa 5MB",
     "invalidPriceRange": "min_price không được lớn hơn max_price"
+  },
+  "cart": {
+    "quantityExceedsStock": "Số lượng yêu cầu vượt quá tồn kho hiện có",
+    "itemNotFound": "Không tìm thấy sản phẩm trong giỏ hàng"
   }
 }
