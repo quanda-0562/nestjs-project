@@ -54,5 +54,17 @@
   "cart": {
     "quantityExceedsStock": "Requested quantity exceeds available stock",
     "itemNotFound": "Cart item not found"
+  },
+  "order": {
+    "cartEmpty": "Cart is empty",
+    "stockConflict": "One or more products exceed available stock",
+    "notFound": "Order not found",
+    "forbidden": "You are not allowed to access this order",
+    "cancelNotAllowed": "Only pending orders can be cancelled",
+    "createSuccess": "Order created successfully",
+    "cancelSuccess": "Order cancelled successfully",
+    "rejectReasonRequired": "reject_reason is required when status is rejected",
+    "invalidStatusTransition": "Order status transition is not allowed",
+    "statusUpdatedSuccess": "Order status updated successfully"
   }
 }
