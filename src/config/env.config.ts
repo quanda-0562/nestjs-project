@@ -38,6 +38,18 @@ const parseBoolean = (value: EnvValue, key: string): void => {
   }
 };
 
+const parseNonNegativeInteger = (value: EnvValue, key: string): void => {
+  if (value === undefined) {
+    return;
+  }
+
+  const parsedValue = Number(value);
+
+  if (!Number.isInteger(parsedValue) || parsedValue < 0) {
+    throw new Error(`${key} must be a non-negative integer`);
+  }
+};
+
 export const validateEnv = (config: EnvRecord): EnvRecord => {
   const nodeEnv = config.NODE_ENV ?? 'development';
 
@@ -49,6 +61,8 @@ export const validateEnv = (config: EnvRecord): EnvRecord => {
   parseBoolean(config.DATABASE_SYNCHRONIZE, 'DATABASE_SYNCHRONIZE');
   parseBoolean(config.DATABASE_DROP_SCHEMA, 'DATABASE_DROP_SCHEMA');
   parseBoolean(config.DATABASE_RUN_MIGRATIONS, 'DATABASE_RUN_MIGRATIONS');
+  parseBoolean(config.EMAIL_WORKER_ENABLED, 'EMAIL_WORKER_ENABLED');
+  parseBoolean(config.SMTP_SECURE, 'SMTP_SECURE');
 
   const requiredKeys = [
     'PORT',
@@ -66,6 +80,10 @@ export const validateEnv = (config: EnvRecord): EnvRecord => {
 
   parsePositiveInteger(config.PORT, 'PORT');
   parsePositiveInteger(config.DATABASE_PORT, 'DATABASE_PORT');
+  parseNonNegativeInteger(config.EMAIL_POLL_INTERVAL_MS, 'EMAIL_POLL_INTERVAL_MS');
+  parseNonNegativeInteger(config.EMAIL_BATCH_SIZE, 'EMAIL_BATCH_SIZE');
+  parseNonNegativeInteger(config.EMAIL_MAX_RETRY_COUNT, 'EMAIL_MAX_RETRY_COUNT');
+  parseNonNegativeInteger(config.EMAIL_RETRY_DELAY_MS, 'EMAIL_RETRY_DELAY_MS');
 
   return config;
 };

@@ -10,6 +10,7 @@ import { AppExceptionFilter } from './common/filters/app-exception.filter';
 import { getEnvFilePaths, validateEnv } from './config/env.config';
 import { getTypeOrmConfig } from './database/database.config';
 import { I18nMiddleware } from './i18n/i18n.middleware';
+import { NotificationsModule } from './notifications/notifications.module';
 import { OrdersModule } from './orders/orders.module';
 import { ProductsModule } from './products/products.module';
 
@@ -26,6 +27,7 @@ import { ProductsModule } from './products/products.module';
     }),
     AuthModule,
     CartModule,
+    NotificationsModule,
     OrdersModule,
     ProductsModule,
   ],

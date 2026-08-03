@@ -8,6 +8,10 @@
       {
         "include": "i18n/locales/*.json",
         "outDir": "dist"
+      },
+      {
+        "include": "notifications/templates/**/*.hbs",
+        "outDir": "dist/src"
       }
     ]
   }

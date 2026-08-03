@@ -66,5 +66,10 @@
     "rejectReasonRequired": "reject_reason là bắt buộc khi trạng thái là rejected",
     "invalidStatusTransition": "Không thể chuyển trạng thái đơn hàng theo cách này",
     "statusUpdatedSuccess": "Cập nhật trạng thái đơn hàng thành công"
+  },
+  "notification": {
+    "emailJobNotFound": "Không tìm thấy email job",
+    "emailJobRetryNotAllowed": "Chỉ có thể retry các email job đang failed",
+    "emailJobRetryQueued": "Đã đưa email job vào hàng đợi retry thành công"
   }
 }

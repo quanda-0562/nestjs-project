@@ -18,6 +18,7 @@ import {
   ProductEntity,
   ProductImageEntity,
 } from '../database/entities';
+import { EmailJobsService } from '../notifications/email-jobs.service';
 import {
   AdminOrdersQueryDto,
   CancelOrderDto,
@@ -106,6 +107,7 @@ export class OrdersService {
     private readonly cartItemRepository: Repository<CartItemEntity>,
     @InjectRepository(ProductEntity)
     private readonly productRepository: Repository<ProductEntity>,
+    private readonly emailJobsService: EmailJobsService,
     @InjectDataSource()
     private readonly dataSource: DataSource,
   ) {}
@@ -229,6 +231,8 @@ export class OrdersService {
 
       return order;
     });
+
+    await this.emailJobsService.enqueueOrderCreatedEmail(createdOrder.id);
 
     return {
       message: t('order.createSuccess'),
@@ -542,6 +546,17 @@ export class OrdersService {
 
       return savedOrder;
     });
+
+    if (
+      updatedOrder.status === OrderStatus.PROCESSING ||
+      updatedOrder.status === OrderStatus.REJECTED
+    ) {
+      await this.emailJobsService.enqueueOrderStatusEmail(
+        updatedOrder.id,
+        updatedOrder.status,
+        payload.reject_reason ?? null,
+      );
+    }
 
     return {
       message: t('order.statusUpdatedSuccess'),
