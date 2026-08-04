@@ -54,5 +54,17 @@
   "cart": {
     "quantityExceedsStock": "Số lượng yêu cầu vượt quá tồn kho hiện có",
     "itemNotFound": "Không tìm thấy sản phẩm trong giỏ hàng"
+  },
+  "order": {
+    "cartEmpty": "Giỏ hàng đang trống",
+    "stockConflict": "Một hoặc nhiều sản phẩm vượt quá số lượng tồn kho hiện có",
+    "notFound": "Không tìm thấy đơn hàng",
+    "forbidden": "Bạn không được phép truy cập đơn hàng này",
+    "cancelNotAllowed": "Chỉ có thể hủy đơn hàng đang ở trạng thái pending",
+    "createSuccess": "Tạo đơn hàng thành công",
+    "cancelSuccess": "Hủy đơn hàng thành công",
+    "rejectReasonRequired": "reject_reason là bắt buộc khi trạng thái là rejected",
+    "invalidStatusTransition": "Không thể chuyển trạng thái đơn hàng theo cách này",
+    "statusUpdatedSuccess": "Cập nhật trạng thái đơn hàng thành công"
   }
 }

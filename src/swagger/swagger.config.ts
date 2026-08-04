@@ -11,6 +11,8 @@ export const setupSwagger = (app: INestApplication): void => {
     .addTag('Auth', 'Authentication endpoints')
     .addTag('Products', 'Public product catalog endpoints')
     .addTag('Admin Products', 'Admin product management endpoints')
+    .addTag('Orders', 'Authenticated user order endpoints')
+    .addTag('Admin Orders', 'Admin order management endpoints')
     .addBearerAuth(
       {
         type: 'http',
