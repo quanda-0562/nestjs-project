@@ -11,7 +11,13 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AuthService } from './auth.service';
-import { LoginRequestDto, LoginResponseDto, LogoutResponseDto } from './dto/login.dto';
+import {
+  LoginRequestDto,
+  LoginResponseDto,
+  LogoutResponseDto,
+  RefreshTokenRequestDto,
+  RefreshTokenResponseDto,
+} from './dto/login.dto';
 import { RegisterRequestDto, RegisterResponseDto } from './dto/register.dto';
 
 @ApiTags('Auth')
@@ -51,6 +57,25 @@ export class AuthController {
   })
   login(@Body() payload: LoginRequestDto): Promise<LoginResponseDto> {
     return this.authService.login(payload);
+  }
+
+  @Post('refresh-token')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Refresh access token using a valid refresh token' })
+  @ApiOkResponse({
+    description: 'New JWT access and refresh tokens issued successfully.',
+    type: RegisterResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Missing refresh token or invalid request format.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Refresh token is invalid, expired, or already revoked.',
+  })
+  refreshToken(
+    @Body() payload: RefreshTokenRequestDto,
+  ): Promise<RefreshTokenResponseDto> {
+    return this.authService.refreshToken(payload.refresh_token);
   }
 
   @Post('logout')

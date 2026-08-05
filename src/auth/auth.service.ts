@@ -111,6 +111,58 @@ export class AuthService {
     return await this.createAuthResponse(user);
   }
 
+  async refreshToken(refreshToken: string): Promise<RegisterResponseDto> {
+    let payload: AuthTokenPayload;
+
+    try {
+      payload = await this.jwtService.verifyAsync<AuthTokenPayload>(refreshToken, {
+        secret: this.refreshTokenSecret,
+      });
+    } catch {
+      throw new UnauthorizedException(t('auth.invalidRefreshToken'));
+    }
+
+    const user = await this.userRepository.findOne({
+      where: {
+        id: payload.sub,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException(t('auth.invalidRefreshToken'));
+    }
+
+    return await this.dataSource.transaction(async (manager) => {
+      const refreshTokenRepository = manager.getRepository(UserRefreshTokenEntity);
+      const storedRefreshTokens = await refreshTokenRepository.find({
+        where: {
+          userId: user.id,
+        },
+        order: {
+          createdAt: 'DESC',
+        },
+      });
+
+      const matchedRefreshToken = await this.findMatchingRefreshToken(
+        refreshToken,
+        storedRefreshTokens,
+      );
+
+      if (
+        !matchedRefreshToken ||
+        matchedRefreshToken.revokedAt ||
+        matchedRefreshToken.expiresAt.getTime() <= Date.now()
+      ) {
+        throw new UnauthorizedException(t('auth.invalidRefreshToken'));
+      }
+
+      matchedRefreshToken.revokedAt = new Date();
+      await refreshTokenRepository.save(matchedRefreshToken);
+
+      return await this.createAuthResponse(user, refreshTokenRepository);
+    });
+  }
+
   async logout(authorization?: string): Promise<LogoutResponseDto> {
     const accessToken = this.extractBearerToken(authorization);
 
@@ -201,6 +253,7 @@ export class AuthService {
 
   private async createAuthResponse(
     user: UserEntity,
+    refreshTokenRepository: Repository<UserRefreshTokenEntity> = this.refreshTokenRepository,
   ): Promise<RegisterResponseDto> {
     const tokens = await this.generateTokens({
       sub: user.id,
@@ -210,8 +263,8 @@ export class AuthService {
       role: user.role,
     });
 
-    await this.refreshTokenRepository.save(
-      this.refreshTokenRepository.create({
+    await refreshTokenRepository.save(
+      refreshTokenRepository.create({
         userId: user.id,
         tokenHash: await hash(tokens.refreshToken, 10),
         expiresAt: tokens.refreshTokenExpiresAt,
@@ -227,6 +280,19 @@ export class AuthService {
       access_token: tokens.accessToken,
       refresh_token: tokens.refreshToken,
     };
+  }
+
+  private async findMatchingRefreshToken(
+    refreshToken: string,
+    storedRefreshTokens: UserRefreshTokenEntity[],
+  ): Promise<UserRefreshTokenEntity | null> {
+    for (const storedRefreshToken of storedRefreshTokens) {
+      if (await compare(refreshToken, storedRefreshToken.tokenHash)) {
+        return storedRefreshToken;
+      }
+    }
+
+    return null;
   }
 
   private getUniqueViolationTarget(error: unknown): UniqueViolationTarget {

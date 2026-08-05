@@ -38,4 +38,15 @@ export class LogoutResponseDto {
   message!: string;
 }
 
+export class RefreshTokenRequestDto {
+  @ApiProperty({
+    example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.refresh.token',
+  })
+  @IsNotEmpty({
+    message: () => t('auth.refreshTokenRequired'),
+  })
+  refresh_token!: string;
+}
+
 export { RegisterResponseDto as LoginResponseDto };
+export { RegisterResponseDto as RefreshTokenResponseDto };

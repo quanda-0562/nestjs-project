@@ -27,6 +27,7 @@ type RefreshTokenRepositoryMock = {
     Promise<UserRefreshTokenEntity>,
     [DeepPartial<UserRefreshTokenEntity>]
   >;
+  find: jest.Mock<Promise<UserRefreshTokenEntity[]>, [unknown]>;
   delete: jest.Mock<Promise<unknown>, [unknown]>;
 };
 
@@ -40,9 +41,9 @@ type AccessTokenBlacklistRepositoryMock = {
 };
 
 type DataSourceMock = {
-  transaction: jest.Mock<Promise<void>, [(manager: {
+  transaction: jest.Mock<Promise<unknown>, [(manager: {
     getRepository: (entity: unknown) => unknown;
-  }) => Promise<void>]>;
+  }) => Promise<unknown>]>;
 };
 
 describe('AuthService', () => {
@@ -62,6 +63,7 @@ describe('AuthService', () => {
     refreshTokenRepository = {
       create: jest.fn((value) => value as UserRefreshTokenEntity),
       save: jest.fn(),
+      find: jest.fn(),
       delete: jest.fn(),
     };
 
@@ -73,7 +75,7 @@ describe('AuthService', () => {
 
     dataSource = {
       transaction: jest.fn(async (callback) => {
-        await callback({
+        return await callback({
           getRepository: (entity) => {
             if (entity === AccessTokenBlacklistEntity) {
               return accessTokenBlacklistRepository;
@@ -244,6 +246,63 @@ describe('AuthService', () => {
         userId: 1,
         tokenHash: expect.any(String),
       }),
+    );
+  });
+
+  it('refreshes tokens, revokes the used refresh token, and stores a new one', async () => {
+    const passwordHash = await hash('12345678', 10);
+
+    userRepository.findOne.mockResolvedValue({
+      id: 1,
+      email: 'anhquan@gmail.com',
+      username: 'anhquan',
+      passwordHash,
+      role: UserRole.USER,
+    } as UserEntity);
+    refreshTokenRepository.save.mockImplementation(
+      async (value) => value as UserRefreshTokenEntity,
+    );
+
+    const loginResult = await authService.login({
+      email: 'anhquan@gmail.com',
+      password: '12345678',
+    });
+
+    const storedRefreshTokenHash = refreshTokenRepository.create.mock.calls[0]?.[0]
+      .tokenHash as string;
+    refreshTokenRepository.find.mockResolvedValue([
+      {
+        id: '1',
+        userId: 1,
+        tokenHash: storedRefreshTokenHash,
+        expiresAt: new Date(Date.now() + 60_000),
+        revokedAt: null,
+        createdAt: new Date(),
+        user: {} as UserEntity,
+      } as UserRefreshTokenEntity,
+    ]);
+
+    const result = await authService.refreshToken(loginResult.refresh_token);
+
+    expect(result.user).toEqual({
+      id: 1,
+      email: 'anhquan@gmail.com',
+      username: 'anhquan',
+    });
+    expect(result.access_token).toEqual(expect.any(String));
+    expect(result.refresh_token).toEqual(expect.any(String));
+    expect(result.refresh_token).not.toBe(loginResult.refresh_token);
+    expect(refreshTokenRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: '1',
+        revokedAt: expect.any(Date),
+      }),
+    );
+  });
+
+  it('throws unauthorized when refresh token is invalid', async () => {
+    await expect(authService.refreshToken('invalid-refresh-token')).rejects.toThrow(
+      UnauthorizedException,
     );
   });
 
