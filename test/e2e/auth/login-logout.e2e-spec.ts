@@ -168,6 +168,79 @@ describe('Auth login/logout (e2e)', () => {
     expect(blacklistedTokens[0]?.jti).toEqual(expect.any(String));
   });
 
+  it('returns 200 and rotates refresh token successfully', async () => {
+    const loginResponse = await request(app.getHttpServer())
+      .post('/api/login')
+      .send({
+        email: 'existing-user@example.com',
+        password: '12345678',
+      })
+      .expect(200);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/refresh-token')
+      .send({
+        refresh_token: loginResponse.body.refresh_token,
+      })
+      .expect(200);
+
+    expect(response.body).toEqual({
+      user: {
+        id: expect.any(Number),
+        email: 'existing-user@example.com',
+        username: 'existing-user',
+      },
+      access_token: expect.any(String),
+      refresh_token: expect.any(String),
+    });
+    expect(response.body.refresh_token).not.toBe(loginResponse.body.refresh_token);
+
+    const { userRepository, refreshTokenRepository } = await getAuthRepositories();
+    const existingUser = await userRepository.findOne({
+      where: {
+        email: 'existing-user@example.com',
+      },
+    });
+    const refreshTokens = await refreshTokenRepository.find({
+      where: {
+        userId: existingUser?.id,
+      },
+      order: {
+        createdAt: 'ASC',
+      },
+    });
+
+    expect(refreshTokens).toHaveLength(2);
+    expect(refreshTokens[0]?.revokedAt).toBeTruthy();
+    expect(refreshTokens[1]?.revokedAt).toBeNull();
+  });
+
+  it('returns 401 when reusing a revoked refresh token', async () => {
+    const loginResponse = await request(app.getHttpServer())
+      .post('/api/login')
+      .send({
+        email: 'existing-user@example.com',
+        password: '12345678',
+      })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/api/refresh-token')
+      .send({
+        refresh_token: loginResponse.body.refresh_token,
+      })
+      .expect(200);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/refresh-token')
+      .send({
+        refresh_token: loginResponse.body.refresh_token,
+      })
+      .expect(401);
+
+    expect(response.body.message).toBe('Invalid refresh token');
+  });
+
   it('returns 401 when logging out again with the same access token', async () => {
     const loginResponse = await request(app.getHttpServer())
       .post('/api/login')
