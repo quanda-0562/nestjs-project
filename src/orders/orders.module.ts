@@ -13,6 +13,7 @@ import {
   ProductEntity,
   ProductImageEntity,
 } from '../database/entities';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { AdminOrdersController } from './admin-orders.controller';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
@@ -21,6 +22,7 @@ import { OrdersService } from './orders.service';
   imports: [
     ConfigModule,
     JwtModule.register({}),
+    NotificationsModule,
     TypeOrmModule.forFeature([
       AccessTokenBlacklistEntity,
       CartItemEntity,

@@ -5,6 +5,8 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../../../src/app.module';
 import { createAppValidationPipe } from '../../../src/common/pipes/app-validation.pipe';
 import {
+  EmailJobEntity,
+  EmailTemplateKey,
   OrderEntity,
   OrderStatus,
   ProductEntity,
@@ -156,7 +158,19 @@ describe('Admin Orders APIs (e2e)', () => {
     const order = await appDataSource.getRepository(OrderEntity).findOneByOrFail({
       id: String(orderId),
     });
+    const emailJobs = await appDataSource.getRepository(EmailJobEntity).find({
+      where: {
+        aggregateId: String(orderId),
+      },
+      order: {
+        createdAt: 'ASC',
+      },
+    });
     expect(order.status).toBe(OrderStatus.PROCESSING);
+    expect(emailJobs.at(-1)).toMatchObject({
+      recipientEmail: 'existing-user@example.com',
+      templateKey: EmailTemplateKey.ORDER_PROCESSING,
+    });
   });
 
   it('rejects an order, stores reason, and restores product stock', async () => {
@@ -198,6 +212,14 @@ describe('Admin Orders APIs (e2e)', () => {
         },
       },
     });
+    const emailJobs = await appDataSource.getRepository(EmailJobEntity).find({
+      where: {
+        aggregateId: String(orderId),
+      },
+      order: {
+        createdAt: 'ASC',
+      },
+    });
 
     expect(product.stockQuantity).toBe(50);
     expect(order.status).toBe(OrderStatus.REJECTED);
@@ -206,6 +228,10 @@ describe('Admin Orders APIs (e2e)', () => {
       toStatus: OrderStatus.REJECTED,
       reason: 'Sản phẩm tạm thời hết hàng',
       changedByUserId: 2,
+    });
+    expect(emailJobs.at(-1)).toMatchObject({
+      recipientEmail: 'existing-user@example.com',
+      templateKey: EmailTemplateKey.ORDER_REJECTED,
     });
   });
 

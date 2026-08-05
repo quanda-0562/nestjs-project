@@ -6,6 +6,8 @@ import { AppModule } from '../../../src/app.module';
 import { createAppValidationPipe } from '../../../src/common/pipes/app-validation.pipe';
 import {
   CartItemEntity,
+  EmailJobEntity,
+  EmailTemplateKey,
   OrderEntity,
   OrderStatus,
   ProductEntity,
@@ -93,9 +95,19 @@ describe('Orders APIs (e2e)', () => {
     const remainingCartItems = await appDataSource.getRepository(CartItemEntity).findBy({
       userId: 1,
     });
+    const emailJobs = await appDataSource.getRepository(EmailJobEntity).find({
+      where: {
+        aggregateId: String(response.body.data.order_id),
+      },
+    });
 
     expect(updatedProduct.stockQuantity).toBe(48);
     expect(remainingCartItems).toHaveLength(0);
+    expect(emailJobs).toHaveLength(1);
+    expect(emailJobs[0]).toMatchObject({
+      recipientEmail: 'existing-user@example.com',
+      templateKey: EmailTemplateKey.ORDER_CREATED,
+    });
   });
 
   it('returns 400 when creating an order from an empty cart', async () => {

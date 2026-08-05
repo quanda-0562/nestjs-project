@@ -66,5 +66,10 @@
     "rejectReasonRequired": "reject_reason is required when status is rejected",
     "invalidStatusTransition": "Order status transition is not allowed",
     "statusUpdatedSuccess": "Order status updated successfully"
+  },
+  "notification": {
+    "emailJobNotFound": "Email job not found",
+    "emailJobRetryNotAllowed": "Only failed email jobs can be retried",
+    "emailJobRetryQueued": "Email job queued for retry successfully"
   }
 }
